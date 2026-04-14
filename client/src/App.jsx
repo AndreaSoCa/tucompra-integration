@@ -1,34 +1,32 @@
-import axios from 'axios';
+import React, { useState } from 'react';
 
 function App() {
-  const BACKEND_URL = "https://studious-space-disco-q7q4qqx969xh9qp4-3001.app.github.dev";
+  const [monto, setMonto] = useState("");
+  const [numFactura, setNumFactura] = useState("");
+  const [cargando, setCargando] = useState(false);
 
-  const handlePayment = async () => {
+  const manejarPago = async (e) => {
+    e.preventDefault();
+    if (!monto || !numFactura) return alert("Completa ambos campos");
+
+    setCargando(true);
     try {
-      const orderData = {
-        factura: "1001", 
-        valor: "100"  
-      };
+      const response = await fetch('/api/get-payment-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          valor: monto, 
+          factura: numFactura 
+        }),
+      });
 
-      const response = await axios.post(`${BACKEND_URL}/api/create-signature`, orderData);
-      const { checksum, merchantId } = response.data;
+      const data = await response.json();
 
-      // CREACIÓN DEL FORMULARIO POST
       const form = document.createElement('form');
       form.method = 'POST';
-      form.action = 'https://demover3-1.tucompra.net/tc3/app/inputs/compra.jsp';
+      form.action = 'https://demover3-1.tucompra.net/tc3/app/inputs/compra.jsp'; 
 
-      const fields = {
-        usuario: merchantId,
-        factura: orderData.factura,
-        valor: orderData.valor,
-        descripcionFactura: "Pago de prueba Proyecto Personal",
-        checksum: checksum,
-        url_respuesta: window.location.origin,
-        url_confirmacion: `${BACKEND_URL}/webhook` 
-      };
-
-      Object.entries(fields).forEach(([key, value]) => {
+      Object.entries(data).forEach(([key, value]) => {
         const input = document.createElement('input');
         input.type = 'hidden';
         input.name = key;
@@ -40,29 +38,39 @@ function App() {
       form.submit();
 
     } catch (error) {
-      console.error("Error al procesar el pago:", error);
-      alert("No se pudo conectar con el servidor de pagos.");
+      alert("Error al conectar con el servidor");
+    } finally {
+      setCargando(false);
     }
   };
 
   return (
-    <div style={{ padding: '40px', textAlign: 'center', fontFamily: 'Arial' }}>
-      <h1>Finalizar Compra</h1>
-      <div style={{ border: '1px solid #ddd', padding: '20px', display: 'inline-block', borderRadius: '10px' }}>
-        <h3>Total a pagar: $500 COP</h3>
+    <div style={{ padding: '50px', display: 'flex', justifyContent: 'center' }}>
+      <div style={{ border: '1px solid #ddd', padding: '20px', borderRadius: '10px', width: '300px' }}>
+        <h3>Datos de Pago</h3>
+        
+        <label>Número de Factura:</label>
+        <input 
+          type="text" 
+          value={numFactura} 
+          onChange={(e) => setNumFactura(e.target.value)} 
+          style={{ width: '100%', marginBottom: '15px', padding: '8px' }}
+        />
+
+        <label>Monto a Pagar:</label>
+        <input 
+          type="number" 
+          value={monto} 
+          onChange={(e) => setMonto(e.target.value)} 
+          style={{ width: '100%', marginBottom: '20px', padding: '8px' }}
+        />
+
         <button 
-          onClick={handlePayment}
-          style={{ 
-            backgroundColor: '#28a745', 
-            color: 'white', 
-            padding: '12px 24px', 
-            border: 'none', 
-            borderRadius: '5px', 
-            fontSize: '18px',
-            cursor: 'pointer' 
-          }}
+          onClick={manejarPago} 
+          disabled={cargando}
+          style={{ width: '100%', padding: '10px', backgroundColor: '#27ae60', color: 'white', border: 'none', cursor: 'pointer' }}
         >
-          Pagar con Tu Compra
+          {cargando ? 'Procesando...' : 'Ir a pagar'}
         </button>
       </div>
     </div>
