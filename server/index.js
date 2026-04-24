@@ -8,23 +8,29 @@ app.use(express.json());
 
 // --- ENDPOINT 1: GENERAR DATOS DE PAGO PARA REACT ---
 app.post('/api/get-payment-token', (req, res) => {
-    const { factura, valor } = req.body;
-    const usuario = process.env.MERCHANT_ID;
+    const { usuario, factura, valor, descripcion } = req.body;
+
+    if (!usuario || !factura || !valor || !descripcion) {
+        return res.status(400).json({
+            error: "Faltan datos obligatorios"
+        });
+    }
+
     const llave = process.env.API_KEY;
-    const baseUrl = process.env.BASE_URL;
+    //const baseUrl = process.env.BASE_URL;
 
     // usuario + factura + valor + llave
     const cadena = `${usuario}${factura}${valor}${llave}`;
     const token = crypto.createHash('md5').update(cadena).digest('hex');
 
     res.json({
-        usuario,
-        factura,
-        valor,
-        token,
-        descripcion: "Pago de prueba Proyecto Personal",
-        urlRetorno: `${baseUrl}/gracias`,
-        urlConfirmacion: `${baseUrl}/api/webhook-tucompra`
+        usuario: usuario,
+        factura: factura,
+        valor: valor,
+        descripcionFactura: descripcion,
+        token: token,
+        urlRetorno: `${process.env.BASE_URL}/respuesta`,
+        urlConfirmacion: `${process.env.BASE_URL}/api/webhook-tucompra`
     });
 });
 
